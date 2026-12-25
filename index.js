@@ -1,7 +1,6 @@
 const express = require('express');
 const fs = require('fs');
 const pino = require('pino');
-const { Sticker, StickerTypes } = require('wa-sticker-formatter');
 const { default: makeWASocket, useMultiFileAuthState, delay, makeCacheableSignalKeyStore, Browsers, downloadContentFromMessage } = require('@whiskeysockets/baileys');
 
 const app = express();
@@ -22,18 +21,17 @@ app.get('/', (req, res) => {
       <style>
         body { font-family: Tahoma, sans-serif; background: #0b1120; color: white; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 15px; box-sizing: border-box; }
         .box { background: #1e293b; padding: 26px 20px; border-radius: 16px; width: 100%; max-width: 390px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 1px solid #334155; }
-        h2 { margin-top: 0; margin-bottom: 6px; color: #38bdf8; font-size: 21px; text-shadow: 0 2px 10px rgba(56, 189, 248, 0.3); }
-        .sub-title { color: #eab308; font-weight: bold; font-size: 14px; letter-spacing: 1px; margin-bottom: 15px; direction: ltr; }
+        h2 { margin-top: 0; margin-bottom: 6px; color: #38bdf8; font-size: 21px; }
+        .sub-title { color: #eab308; font-weight: bold; font-size: 14px; margin-bottom: 15px; direction: ltr; }
         p { color: #cbd5e1; font-size: 14px; line-height: 1.6; }
         input { width: 90%; padding: 13px; margin: 15px 0; border-radius: 10px; border: 2px solid #eab308; background: #0f172a; color: #f8fafc; font-size: 17px; text-align: center; direction: ltr; outline: none; }
-        .btn-main { width: 97%; padding: 13px; background: #16a34a; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; }
-        .btn-main:active { transform: scale(0.98); }
+        .btn-main { width: 97%; padding: 13px; background: #16a34a; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; }
         #result { margin-top: 20px; font-size: 24px; font-weight: bold; color: #38bdf8; letter-spacing: 4px; direction: ltr; }
         #copyBtn { display: none; margin: 12px auto 0; padding: 9px 20px; background: #0284c7; color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
-        .channel-btn { display: inline-block; margin-top: 18px; padding: 10px 22px; background: #25d366; color: #0b1120; text-decoration: none; border-radius: 10px; font-size: 14px; font-weight: bold; box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3); }
+        .channel-btn { display: inline-block; margin-top: 18px; padding: 10px 22px; background: #25d366; color: #0b1120; text-decoration: none; border-radius: 10px; font-size: 14px; font-weight: bold; }
         .footer { margin-top: 22px; padding-top: 15px; border-top: 1px solid #334155; font-size: 14px; color: #94a3b8; line-height: 1.8; }
         .name-fa { color: #38bdf8; font-weight: bold; font-size: 15px; }
-        .name-en { color: #eab308; font-weight: bold; font-size: 15px; letter-spacing: 1px; margin-top: 3px; }
+        .name-en { color: #eab308; font-weight: bold; font-size: 15px; margin-top: 3px; }
         .bio { color: #f43f5e; font-size: 13px; margin-top: 10px; font-weight: bold; }
       </style>
     </head>
@@ -156,14 +154,13 @@ async function startBotSession(sessionDir, num, res) {
 ┃ 📌 *دستورات عمومی:*
 ┃ ▫️ *.منو* — نمایش لیست دستورات
 ┃ ▫️ *.پینگ* — تست سرعت ربات
-┃ ▫️ *.استیکر* — تبدیل عکس به استیکر
-┃ ▫️ *.باز* — باز کردن عکس یک‌بارمصرف (ViewOnce)
-┃ ▫️ *.حساب* [عبارت] — ماشین‌حساب (مثال: .حساب 5*12)
+┃ ▫️ *.باز* — باز کردن عکس یک‌بارمصرف
+┃ ▫️ *.حساب* [عبارت] — ماشین‌حساب
 ┃ ▫️ *.کانال* — دریافت لینک کانال رسمی
 ┃
 ┃ 🛡️ *مدیریت گروه:*
 ┃ ▫️ *.همه* — تگ کردن کل اعضای گروه
-┃ ▫️ *.بستن* — بستن چت گروه (فقط ادمین)
+┃ ▫️ *.بستن* — بستن چت گروه
 ┃ ▫️ *.بازکردن* — باز کردن چت گروه
 ┃
 ┃ 🎭 *سرگرمی و بازی:*
@@ -186,22 +183,27 @@ async function startBotSession(sessionDir, num, res) {
         await sock.sendMessage(from, { text: `📢 *کانال رسمی ࢪبـاٺ شـاٺ فـࢪاهـے جـانـان:*\n\n${CHANNEL_LINK}` }, { quoted: msg });
       }
 
-      else if (cmd === '.استیکر' || cmd === '.sticker' || cmd === '.s') {
-        const quoted = msg.message.extendedTextMessage?.contextInfo?.quotedMessage;
-        const imgMsg = msg.message.imageMessage || quoted?.imageMessage;
-        if (!imgMsg) return await sock.sendMessage(from, { text: '⚠️ لطفاً روی یک **عکس** ریپلای کنید و بنویسید *.استیکر*' }, { quoted: msg });
-        const stream = await downloadContentFromMessage(imgMsg, 'image');
-        let buffer = Buffer.from([]);
-        for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-        const sticker = new Sticker(buffer, {
-          pack: 'ࢪبـاٺ شـاٺ فـࢪاهـے جـانـان',
-          author: 'SHOT FARAHI',
-          type: StickerTypes.FULL,
-          quality: 70
-        });
-        await sock.sendMessage(from, await sticker.toMessage(), { quoted: msg });
-      }
-
       else if (cmd === '.باز' || cmd === '.vv' || cmd === '.viewonce') {
         const quoted = msg.message.extendedTextMessage?.contextInfo?.quotedMessage;
         const voImg = quoted?.viewOnceMessageV2?.message?.imageMessage || quoted?.viewOnceMessage?.message?.imageMessage;
+        if (!voImg) return await sock.sendMessage(from, { text: '⚠️ لطفاً روی یک **عکس یک‌بارمصرف** ریپلای کنید و بنویسید *.باز*' }, { quoted: msg });
+        const stream = await downloadContentFromMessage(voImg, 'image');
+        let buffer = Buffer.from([]);
+        for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
+        await sock.sendMessage(from, { image: buffer, caption: '🔓 باز شده توسط *ࢪبـاٺ شـاٺ فـࢪاهـے جـانـان*' }, { quoted: msg });
+      }
+
+      else if (cmd === '.حساب' || cmd === '.calc') {
+        if (!args) return await sock.sendMessage(from, { text: '⚠️ مثال: *.حساب 25*4*' }, { quoted: msg });
+        try {
+          const cleanMath = args.replace(/[^0-9+\-*/().]/g, '');
+          const result = Function('"use strict";return (' + cleanMath + ')')();
+          await sock.sendMessage(from, { text: `🧮 نتیجه: *${result}*` }, { quoted: msg });
+        } catch (e) {
+          await sock.sendMessage(from, { text: '⚠️ عبارت ریاضی اشتباه است.' }, { quoted: msg });
+        }
+      }
+
+      else if (cmd === '.همه' || cmd === '.tagall') {
+        if (!isGroup) return await sock.sendMessage(from, { text: '⚠️ این دستور فقط داخل گروه‌ها کار می‌کند.' }, { quoted: msg });
+
