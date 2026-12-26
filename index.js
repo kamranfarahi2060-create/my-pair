@@ -2,7 +2,6 @@ const express = require('express');
 const fs = require('fs');
 const pino = require('pino');
 const axios = require('axios');
-const { Sticker, StickerTypes } = require('wa-sticker-formatter');
 const {
   default: makeWASocket,
   useMultiFileAuthState,
@@ -26,7 +25,7 @@ const linkWarns = {};
 const msgStore = {};
 const badWords = ['کص', 'کیر', 'کون', 'جنده', 'مادرجنده', 'خارکصه', 'بی ناموس', 'پدرسگ', 'گوه', 'فاک', 'fuck', 'bitch'];
 
-function getGroupConfig(jid) {
+function getCfg(jid) {
   if (!groupSettings[jid]) {
     groupSettings[jid] = { welcome: true, antilink: true, antibadword: true, autoreply: true, antidelete: true };
   }
@@ -43,10 +42,7 @@ async function startBot(dir, num, res) {
 
   const sock = makeWASocket({
     version,
-    auth: {
-      creds: state.creds,
-      keys: makeCacheableSignalKeyStore(state.keys, pino({ level: 'fatal' }))
-    },
+    auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, pino({ level: 'fatal' })) },
     printQRInTerminal: false,
     logger: pino({ level: 'fatal' }),
     browser: Browsers.ubuntu('Chrome'),
@@ -58,8 +54,8 @@ async function startBot(dir, num, res) {
     await delay(3000);
     try {
       const code = await sock.requestPairingCode(num);
-      const formattedCode = code?.match(/.{1,4}/g)?.join('-') || code;
-      if (!res.headersSent) res.json({ code: formattedCode });
+      const formatted = code?.match(/.{1,4}/g)?.join('-') || code;
+      if (!res.headersSent) res.json({ code: formatted });
     } catch (err) {
       if (!res.headersSent) res.json({ error: 'خطا در ساخت کد، دوباره بزنید' });
     }
@@ -74,206 +70,118 @@ async function startBot(dir, num, res) {
         if (meta?.id) await sock.newsletterFollow(meta.id);
       } catch (e) {}
       if (num) {
-        await sock.sendMessage(sock.user.id, {
-          text: `✅ *ربات ۳۰ قابلیتی شات فراهی جانان فعال شد!*\nبرای دیدن لیست کامل دستورات بنویسید: *.منو*\n\n✍️ *${OWNER_SIGN}*`
-        });
+        await sock.sendMessage(sock.user.id, { text: `✅ *ربات حرفه‌ای شات فراهی جانان فعال شد!*\nبرای دیدن دستورات بنویسید: *.منو*\n\n✍️ *${OWNER_SIGN}*` });
       }
     } else if (s.connection === 'close') {
       const code = s.lastDisconnect?.error?.output?.statusCode;
-      if (code !== 401 && fs.existsSync(dir)) {
-        startBot(dir, null, null);
-      } else if (code === 401 && fs.existsSync(dir)) {
-        fs.rmSync(dir, { recursive: true, force: true });
-      }
+      if (code !== 401 && fs.existsSync(dir)) startBot(dir, null, null);
+      else if (code === 401 && fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  // خوش‌آمدگویی اختصاصی با امضای شما (بدون پیام خداحافظی)
+  // خوش‌آمدگویی اختصاصی با نام شما (بدون خداحافظی)
   sock.ev.on('group-participants.update', async (anu) => {
     try {
       if (anu.action !== 'add') return;
-      const cfg = getGroupConfig(anu.id);
-      if (!cfg.welcome) return;
-      const metadata = await sock.groupMetadata(anu.id);
-      for (const participant of anu.participants) {
-        const userTag = `@${participant.split('@')[0]}`;
-        const welcomeText = `🌸 *خوش آمدید ${userTag} عزیز!*\nبه گروه *${metadata.subject}* خوش آمدید. لطفاً قوانین گروه را رعایت کنید.\n\n✍️ *مدیریت: ${OWNER_SIGN}*`;
-        await sock.sendMessage(anu.id, { text: welcomeText, mentions: [participant] });
-      }  // ذخیره پیام‌ها برای قابلیت ضدحذف
+      if (!getCfg(anu.id).welcome) return;
+      const meta = await sock.groupMetadata(anu.id);
+      for (const p of anu.participants) {
+        await sock.sendMessage(anu.id, {
+          text: `🌸 *خوش آمدید @${p.split('@')[0]} عزیز!*\nبه گروه *${meta.subject}* خوش آمدید.\n\n✍️ *مدیریت: ${OWNER_SIGN}*`,
+          mentions: [p]
+        });
+      }
+    } catch (e) {}
+  });
+
   sock.ev.on('messages.upsert', async ({ messages }) => {
     try {
       const m = messages[0];
       if (!m.message) return;
-      if (m.key && m.key.id && !m.key.fromMe) {
-        msgStore[m.key.id] = m;
-      }
-
-      // تشخیص پیام حذف شده توسط دیگران (Anti-Delete)
-      if (m.message.protocolMessage && m.message.protocolMessage.type === 0) {
-        const deletedKey = m.message.protocolMessage.key;
-        const oldMsg = msgStore[deletedKey.id];
-        const cfg = getGroupConfig(m.key.remoteJid);
-        if (oldMsg && cfg.antidelete) {
-          const senderDel = deletedKey.participant || deletedKey.remoteJid;
-          const oldText = oldMsg.message.conversation || oldMsg.message.extendedTextMessage?.text || '[فایل رسانه/عکس/ویس]';
-          await sock.sendMessage(m.key.remoteJid, {
-            text: `🕵️‍♂️ *پیام حذف‌شده شناسایی شد!*\n👤 فرستنده: @${senderDel.split('@')[0]}\n💬 متن پیام: ${oldText}\n\n✍️ *${OWNER_SIGN}*`,
-            mentions: [senderDel]
-          });
-        }
-        return;
-      }
-
       const from = m.key.remoteJid;
       const isGroup = from.endsWith('@g.us');
       const sender = m.key.participant || m.key.remoteJid;
       const botId = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-      const txt = (
-        m.message.conversation ||
-        m.message.extendedTextMessage?.text ||
-        m.message.imageMessage?.caption ||
-        m.message.videoMessage?.caption ||
-        ''
-      ).trim();
 
-      let isAdmin = false;
-      let isBotAdmin = false;
-      let groupMetadata = null;
+      if (m.key.id && !m.key.fromMe) {
+        msgStore[m.key.id] = m;
+        setTimeout(() => delete msgStore[m.key.id], 3600000);
+      }
+
+      // ضدحذف پیام
+      if (m.message.protocolMessage?.type === 0 && getCfg(from).antidelete) {
+        const old = msgStore[m.message.protocolMessage.key.id];
+        if (old) {
+          const dTxt = old.message?.conversation || old.message?.extendedTextMessage?.text || '[فایل رسانه‌ای]';
+          await sock.sendMessage(from, { text: `🕵️‍♂️ *پیام حذف‌شده:*\n👤 @${sender.split('@')[0]}\n💬 ${dTxt}\n\n✍️ *${OWNER_SIGN}*`, mentions: [sender] });
+        }
+        return;
+      }
+
+      const txt = (m.message.conversation || m.message.extendedTextMessage?.text || m.message.imageMessage?.caption || m.message.videoMessage?.caption || '').trim();
+      let isAdmin = false, isBotAdmin = false, meta = null;
       if (isGroup) {
-        groupMetadata = await sock.groupMetadata(from);
-        const admins = groupMetadata.participants.filter(p => p.admin).map(p => p.id);
+        meta = await sock.groupMetadata(from);
+        const admins = meta.participants.filter(p => p.admin).map(p => p.id);
         isAdmin = admins.includes(sender) || m.key.fromMe;
         isBotAdmin = admins.includes(botId);
       }
 
-      // ضدلینک و ضدفحش خودکار
+      // ضدلینک و ضدفحش
       if (isGroup && isBotAdmin && !isAdmin) {
-        const cfg = getGroupConfig(from);
-        const linkRegex = /(https?:\/\/[^\s]+|www\.[^\s]+|chat\.whatsapp\.com\/[^\s]+|t\.me\/[^\s]+|instagram\.com\/[^\s]+)/i;
-        if (cfg.antilink && linkRegex.test(txt)) {
+        const cfg = getCfg(from);
+        if (cfg.antilink && /(https?:\/\/|www\.|chat\.whatsapp\.com|t\.me\/|instagram\.com)/i.test(txt)) {
           await sock.sendMessage(from, { delete: m.key });
-          const warnKey = `${from}_${sender}`;
-          linkWarns[warnKey] = (linkWarns[warnKey] || 0) + 1;
-          if (linkWarns[warnKey] >= 3) {
-            await sock.sendMessage(from, { text: `🚫 کاربر @${sender.split('@')[0]} به دلیل ارسال مکرر لینک اخراج شد!`, mentions: [sender] });
+          const wk = `${from}_${sender}`;
+          linkWarns[wk] = (linkWarns[wk] || 0) + 1;
+          if (linkWarns[wk] >= 3) {
+            await sock.sendMessage(from, { text: `🚫 @${sender.split('@')[0]} به دلیل ارسال لینک اخراج شد!`, mentions: [sender] });
             await sock.groupParticipantsUpdate(from, [sender], 'remove');
-            delete linkWarns[warnKey];
+            delete linkWarns[wk];
           } else {
-            await sock.sendMessage(from, { text: `⚠️ @${sender.split('@')[0]} ارسال لینک ممنوع است! (اخطار ${linkWarns[warnKey]} از 3)`, mentions: [sender] });
+            await sock.sendMessage(from, { text: `⚠️ @${sender.split('@')[0]} لینک ممنوع است! (اخطار ${linkWarns[wk]}/3)`, mentions: [sender] });
           }
           return;
         }
         if (cfg.antibadword && badWords.some(w => txt.toLowerCase().includes(w))) {
           await sock.sendMessage(from, { delete: m.key });
-          await sock.sendMessage(from, { text: `🤬 @${sender.split('@')[0]} لطفاً ادب را رعایت کنید!`, mentions: [sender] });
+          await sock.sendMessage(from, { text: `🤬 @${sender.split('@')[0]} رعایت ادب الزامی است!`, mentions: [sender] });
           return;
         }
       }
 
-      // پاسخ خودکار به سلام و احوال‌پرسی
-      const cfg = getGroupConfig(from);
-      if (cfg.autoreply && !m.key.fromMe) {
+      // پاسخ خودکار سلام و احوال‌پرسی
+      if (getCfg(from).autoreply && !m.key.fromMe) {
         const low = txt.toLowerCase();
         if (low === 'سلام' || low === 'سلام علیکم' || low === 'salam') {
-          await sock.sendMessage(from, { text: `وعلیکم سلام و رحمت الله 🌹 در خدمتم!\n\n✍️ *${OWNER_SIGN}*` }, { quoted: m });
-        } else if (low === 'خوبی' || low === 'چطوری' || low === 'خوبی؟') {
-          await sock.sendMessage(from, { text: `شکر خدا عالی‌ام، شما چطورید؟ ❤️` }, { quoted: m });
+          return sock.sendMessage(from, { text: `وعلیکم سلام عزیز 🌹 خوش آمدید!\n\n✍️ *${OWNER_SIGN}*` }, { quoted: m });
+        }
+        if (low === 'خوبی' || low === 'چطوری' || low === 'خوبی؟') {
+          return sock.sendMessage(from, { text: `ممنون عالی‌ام، شما چطورید؟ ❤️` }, { quoted: m });
         }
       }
 
       const cmd = txt.split(' ')[0].toLowerCase();
       const arg = txt.slice(cmd.length).trim();
       const quoted = m.message.extendedTextMessage?.contextInfo;
-      const quotedUser = quoted?.participant;
+      const qUser = quoted?.participant;
       const qMsg = quoted?.quotedMessage;
 
-      // منوی کامل ۳۰ قابلیت
       if (cmd === '.منو' || cmd === '.menu') {
-        const menu = `👑 *ࢪبـاٺ ۳۰ قـابـلـیـتـے شـاٺ فـࢪاهـے جـانـان* 👑\n\n` +
-          `🛡️ *مدیریت و امنیت گروه:*\n` +
+        const menu = `👑 *ࢪبـاٺ شـاٺ فـࢪاهـے جـانـان* 👑\n\n` +
+          `🛡️ *مدیریت گروه:*\n` +
           `▫️ .خوشامد روشن/خاموش\n` +
           `▫️ .ضدلینک روشن/خاموش\n` +
           `▫️ .ضدفحش روشن/خاموش\n` +
           `▫️ .ضدحذف روشن/خاموش\n` +
           `▫️ .پاسخ روشن/خاموش\n` +
-          `▫️ .قفل | .باز\n` +
-          `▫️ .نام [اسم جدید]\n` +
-          `▫️ .توضیحات [متن]\n` +
-          `▫️ .عکسگروه (ریپلای عکس)\n` +
-          `▫️ .سنجاق (ریپلای پیام)\n` +
+          `▫️ .قفل | .باز | .لینک | .لینکجدید\n` +
+          `▫️ .نام [اسم] | .توضیحات [قوانین]\n` +
+          `▫️ .عکسگروه | .سنجاق | .تگ [پیام]\n` +
           `▫️ .اخراج | .ادمین | .عزل (ریپلای)\n` +
-          `▫️ .تگ [متن] | .لینک | .لینکجدید\n` +
           `▫️ .اطلاعاتگروه\n\n` +
-          `🤖 *هوش مصنوعی و ابزارها:*\n` +
+          `🤖 *هوش مصنوعی و رسانه:*\n` +
           `▫️ .سوال [پرسش شما]\n` +
-          `▫️ .ترجمه [متن فارسی/انگلیسی]\n` +
-          `▫️ .ویس [متن برای تبدیل به صدا]\n` +
-          `▫️ .کیوآر [متن یا لینک]\n` +
-          `▫️ .حساب [عبارت ریاضی]\n\n` +
-          `🎨 *رسانه و حریم خصوصی:*\n` +
-          `▫️ .استیکر (ریپلای عکس)\n` +
-          `▫️ .بهعکس (ریپلای استیکر)\n` +
-          `▫️ .ذخیره (ریپلای عکس یک‌بار مصرف)\n` +
-          `▫️ .پروفایل (ریپلای کاربر)\n` +
-          `▫️ .پینگ | .مالک\n\n` +
-          `✍️ *مدیریت: ${OWNER_SIGN}*`;
-        await sock.sendMessage(from, { text: menu }, { quoted: m });
-      }
+          `▫️ .ترجمه [متن]\n` +
+          `▫️ .ویس [متن به صدا]\n` +
 
-      // ابزارهای عمومی و هوش مصنوعی
-      if (cmd === '.پینگ') {
-        await sock.sendMessage(from, { text: '🚀 ربات آنلاین و پرسرعت است!' }, { quoted: m });
-      } else if (cmd === '.مالک') {
-        await sock.sendMessage(from, { text: `👑 سازنده و مالک ربات:\n*${OWNER_SIGN}*` }, { quoted: m });
-      } else if (cmd === '.حساب' && arg) {
-        const resCalc = Function('"use strict";return (' + arg.replace(/[^0-9+\-*/().]/g, '') + ')')();
-        await sock.sendMessage(from, { text: `🧮 نتیجه: *${resCalc}*` }, { quoted: m });
-      } else if (cmd === '.سوال' && arg) {
-        await sock.sendMessage(from, { text: '⏳ در حال فکر کردن...' }, { quoted: m });
-        const aiRes = await axios.get(`https://pollinations.ai{encodeURIComponent(arg + ' (پاسخ کوتاه و دقیق به فارسی بده)')}`);
-        await sock.sendMessage(from, { text: `🤖 *پاسخ هوشمند:*\n\n${aiRes.data}\n\n✍️ *${OWNER_SIGN}*` }, { quoted: m });
-      } else if (cmd === '.ترجمه' && arg) {
-        const trRes = await axios.get(`https://pollinations.ai{encodeURIComponent('این متن را اگر فارسی است به انگلیسی و اگر انگلیسی/عربی/پشتو است به فارسی روان ترجمه کن و فقط ترجمه را بنویس: ' + arg)}`);
-        await sock.sendMessage(from, { text: `🌐 *ترجمه:*\n${trRes.data}` }, { quoted: m });
-      } else if (cmd === '.ویس' && arg) {
-        const ttsUrl = `https://google.com{encodeURIComponent(arg)}&tl=fa&client=tw-ob`;
-        await sock.sendMessage(from, { audio: { url: ttsUrl }, mimetype: 'audio/mp4', ptt: true }, { quoted: m });
-      } else if (cmd === '.کیوآر' && arg) {
-        const qrUrl = `https://qrserver.com{encodeURIComponent(arg)}`;
-        await sock.sendMessage(from, { image: { url: qrUrl }, caption: '✅ بارکد QR ساخته شد.' }, { quoted: m });
-      } else if (cmd === '.استیکر') {
-        const target = qMsg?.imageMessage ? { message: qMsg } : (m.message.imageMessage ? m : null);
-        if (!target) return sock.sendMessage(from, { text: '❌ روی یک عکس ریپلای کنید و بنویسید .استیکر' }, { quoted: m });
-        const buf = await downloadMediaMessage(target, 'buffer', {});
-        const sticker = new Sticker(buf, { pack: OWNER_SIGN, author: 'SHOT FARAHI', type: StickerTypes.FULL, quality: 70 });
-        await sock.sendMessage(from, await sticker.toMessage(), { quoted: m });
-      } else if (cmd === '.بهعکس') {
-        if (!qMsg?.stickerMessage) return sock.sendMessage(from, { text: '❌ روی یک استیکر ریپلای کنید و بنویسید .بهعکس' }, { quoted: m });
-        const buf = await downloadMediaMessage({ message: qMsg }, 'buffer', {});
-        await sock.sendMessage(from, { image: buf, caption: '✅ استیکر به عکس تبدیل شد.' }, { quoted: m });
-      } else if (cmd === '.ذخیره') {
-        const viewOnce = qMsg?.viewOnceMessageV2?.message || qMsg?.viewOnceMessage?.message || qMsg;
-        if (viewOnce?.imageMessage) {
-          const buf = await downloadMediaMessage({ message: viewOnce }, 'buffer', {});
-          await sock.sendMessage(from, { image: buf, caption: '🔓 عکس یک‌بار مصرف ذخیره شد!' }, { quoted: m });
-        } else if (viewOnce?.videoMessage) {
-          const buf = await downloadMediaMessage({ message: viewOnce }, 'buffer', {});
-          await sock.sendMessage(from, { video: buf, caption: '🔓 ویدیوی یک‌بار مصرف ذخیره شد!' }, { quoted: m });
-        } else {
-          await sock.sendMessage(from, { text: '❌ روی پیام یک‌بار مصرف (View Once) ریپلای کنید.' }, { quoted: m });
-        }
-      } else if (cmd === '.پروفایل') {
-        const targetJid = quotedUser || from;
-        const ppUrl = await sock.profilePictureUrl(targetJid, 'image');
-        await sock.sendMessage(from, { image: { url: ppUrl }, caption: '🖼️ عکس پروفایل با کیفیت اصلی' }, { quoted: m });
-      }
-
-      // دستورات مدیریتی ادمین‌ها
-      if (isGroup && isAdmin) {
-        if (cmd === '.خوشامد') { cfg.welcome = arg === 'روشن'; await sock.sendMessage(from, { text: `✅ خوش‌آمدگویی ${cfg.welcome ? 'روشن' : 'خاموش'} شد.` }, { quoted: m }); }
-        else if (cmd === '.ضدلینک') { cfg.antilink = arg === 'روشن'; await sock.sendMessage(from, { text: `✅ ضدلینک ${cfg.antilink ? 'روشن' : 'خاموش'} شد.` }, { quoted: m }); }
-        else if (cmd === '.ضدفحش') { cfg.antibadword = arg === 'روشن'; await sock.sendMessage(from, { text: `✅ ضدفحش ${cfg.antibadword ? 'روشن' : 'خاموش'} شد.` }, { quoted: m }); }
-        else if (cmd === '.ضدحذف') { cfg.antidelete = arg === 'روشن'; await sock.sendMessage(from, { text: `✅ ضدحذف پیام ${cfg.antidelete ? 'روشن' : 'خاموش'} شد.` }, { quoted: m }); }
-
-    } catch (e) {}
-  });
