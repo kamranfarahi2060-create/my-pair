@@ -79,7 +79,6 @@ async function startBot(dir, num, res) {
     }
   });
 
-  // خوش‌آمدگویی اختصاصی با نام شما (بدون خداحافظی)
   sock.ev.on('group-participants.update', async (anu) => {
     try {
       if (anu.action !== 'add') return;
@@ -108,7 +107,6 @@ async function startBot(dir, num, res) {
         setTimeout(() => delete msgStore[m.key.id], 3600000);
       }
 
-      // ضدحذف پیام
       if (m.message.protocolMessage?.type === 0 && getCfg(from).antidelete) {
         const old = msgStore[m.message.protocolMessage.key.id];
         if (old) {
@@ -127,7 +125,6 @@ async function startBot(dir, num, res) {
         isBotAdmin = admins.includes(botId);
       }
 
-      // ضدلینک و ضدفحش
       if (isGroup && isBotAdmin && !isAdmin) {
         const cfg = getCfg(from);
         if (cfg.antilink && /(https?:\/\/|www\.|chat\.whatsapp\.com|t\.me\/|instagram\.com)/i.test(txt)) {
@@ -150,7 +147,6 @@ async function startBot(dir, num, res) {
         }
       }
 
-      // پاسخ خودکار سلام و احوال‌پرسی
       if (getCfg(from).autoreply && !m.key.fromMe) {
         const low = txt.toLowerCase();
         if (low === 'سلام' || low === 'سلام علیکم' || low === 'salam') {
@@ -184,4 +180,6 @@ async function startBot(dir, num, res) {
           `▫️ .سوال [پرسش شما]\n` +
           `▫️ .ترجمه [متن]\n` +
           `▫️ .ویس [متن به صدا]\n` +
-
+          `▫️ .کیوآر [لینک یا متن]\n` +
+          `▫️ .ذخیره (باز کردن عکس یک‌بار مصرف)\n` +
+          `▫️ .پروفایل (دانلود عکس پروفایل)\n` +
