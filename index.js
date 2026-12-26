@@ -109,3 +109,21 @@ async function startBot(dir, num, res) {
         if (cmd === '.سنجاق' && q?.stanzaId) { await sock.sendMessage(from, { pin: { remoteJid: from, fromMe: false, id: q.stanzaId, participant: qUser }, type: 1, time: 86400 }); return sock.sendMessage(from, { text: '📌 سنجاق شد' }, { quoted: m }); }
         if (cmd === '.حذف' && q?.stanzaId) { await sock.sendMessage(from, { delete: { remoteJid: from, fromMe: false, id: q.stanzaId, participant: qUser } }); return; }
         if (cmd === '.ادمین' && qUser) { await sock.groupParticipantsUpdate(from, [qUser], 'promote'); return sock.sendMessage(from, { text: '✅ کاربر ادمین شد' }, { quoted: m }); }
+        if (cmd === '.عزل' && qUser) { await sock.groupParticipantsUpdate(from, [qUser], 'demote'); return sock.sendMessage(from, { text: '✅ کاربر عزل شد' }, { quoted: m }); }
+        if (cmd === '.اخراج' && qUser) { await sock.groupParticipantsUpdate(from, [qUser], 'remove'); return sock.sendMessage(from, { text: '✅ اخراج شد' }, { quoted: m }); }
+        if (cmd === '.تگ') return sock.sendMessage(from, { text: arg || '📢 توجه!', mentions: meta.participants.map(p => p.id) }, { quoted: m });
+      }
+    } catch {}
+  });
+}
+
+app.get('/pair', async (req, res) => {
+  const num = (req.query.number || '').replace(/[^0-9]/g, '');
+  if (!num || num.length < 10) return res.json({ error: 'شماره نامعتبر' });
+  const dir = './sessions/u_' + num;
+  if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
+  try { await startBot(dir, num, res); } catch { if (!res.headersSent) res.json({ error: 'خطا' }); }
+});
+
+if (fs.existsSync('./sessions')) fs.readdirSync('./sessions').forEach(f => startBot('./sessions/' + f, null, null));
+app.listen(PORT, () => console.log('Live on ' + PORT));
