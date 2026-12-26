@@ -66,13 +66,13 @@ async function startBot(dir, num, res) {
       }
 
       const cmd = txt.split(' ')[0].toLowerCase(), arg = txt.slice(cmd.length).trim(), q = m.message.extendedTextMessage?.contextInfo, qUser = q?.participant, qMsg = q?.quotedMessage;
-      if (cmd === '.منو') return sock.sendMessage(from, { text: `👑 *ࢪبـاٺ ۱۵ قـابـلـیـتـے شـاٺ فـࢪاهـے جـانـان* 👑\n\n▫️ *.سوال* [پرسش] — هوش مصنوعی\n▫️ *.ترجمه* [متن] — مترجم هوشمند\n▫️ *.ویس* [متن] — تبدیل متن به صدا\n▫️ *.کیوآر* [متن/لینک] — ساخت بارکد\n▫️ *.ذخیره* (ریپلای عکس یک‌بار مصرف)\n▫️ *.بهعکس* (ریپلای استیکر)\n▫️ *.پروفایل* (ریپلای کاربر)\n▫️ *.قفل* | *.باز* — بستن و باز کردن گروه\n▫️ *.نام* [اسم جدید گروه]\n▫️ *.عکسگروه* (ریپلای عکس)\n▫️ *.سنجاق* (ریپلای پیام)\n▫️ *.تگ* [پیام] | *.اخراج* (ریپلای)\n\n✍️ *مدیریت: ${OWNER_SIGN}*` }, { quoted: m });
-      if (cmd === '.سوال' && arg) { const { data } = await axios.get('https://pollinations.ai' + encodeURIComponent(arg + ' (پاسخ کوتاه و دقیق به فارسی)')); return sock.sendMessage(from, { text: `🤖 *پاسخ:*\n${data}\n\n✍️ *${OWNER_SIGN}*` }, { quoted: m }); }
-      if (cmd === '.ترجمه' && arg) { const { data } = await axios.get('https://pollinations.ai' + encodeURIComponent('فقط ترجمه فارسی روان این متن را بنویس: ' + arg)); return sock.sendMessage(from, { text: `🌐 ${data}` }, { quoted: m }); }
-      if (cmd === '.ویس' && arg) return sock.sendMessage(from, { audio: { url: 'https://google.com' + encodeURIComponent(arg) + '&tl=fa&client=tw-ob' }, mimetype: 'audio/mp4', ptt: true }, { quoted: m });
-      if (cmd === '.کیوآر' && arg) return sock.sendMessage(from, { image: { url: 'https://qrserver.com' + encodeURIComponent(arg) }, caption: '✅ بارکد QR' }, { quoted: m });
+      if (cmd === '.منو') return sock.sendMessage(from, { text: `👑 *ࢪبـاٺ شـاٺ فـࢪاهـے جـانـان* 👑\n\n▫️ *.سوال* [پرسش]\n▫️ *.ترجمه* [متن]\n▫️ *.ویس* [متن]\n▫️ *.کیوآر* [لینک]\n▫️ *.ذخیره* (ریپلای عکس یک‌بار مصرف)\n▫️ *.بهعکس* (ریپلای استیکر)\n▫️ *.پروفایل* (ریپلای کاربر)\n▫️ *.قفل* | *.باز* | *.نام* [اسم جدید]\n▫️ *.عکسگروه* | *.سنجاق* | *.تگ* | *.اخراج*\n\n✍️ *مدیریت: ${OWNER_SIGN}*` }, { quoted: m });
+      if (cmd === '.سوال' && arg) { const { data } = await axios.get('https://text.' + 'pollinations.ai/' + encodeURIComponent(arg + ' (پاسخ کوتاه فارسی)')); return sock.sendMessage(from, { text: `🤖 ${data}\n\n✍️ *${OWNER_SIGN}*` }, { quoted: m }); }
+      if (cmd === '.ترجمه' && arg) { const { data } = await axios.get('https://text.' + 'pollinations.ai/' + encodeURIComponent('ترجمه فارسی روان: ' + arg)); return sock.sendMessage(from, { text: `🌐 ${data}` }, { quoted: m }); }
+      if (cmd === '.ویس' && arg) return sock.sendMessage(from, { audio: { url: 'https://translate.' + 'https://google.com' + encodeURIComponent(arg) + '&tl=fa&client=tw-ob' }, mimetype: 'audio/mp4', ptt: true }, { quoted: m });
+      if (cmd === '.کیوآر' && arg) return sock.sendMessage(from, { image: { url: 'https://api.' + 'https://qrserver.com' + encodeURIComponent(arg) }, caption: '✅ QR' }, { quoted: m });
       if (cmd === '.بهعکس' && qMsg?.stickerMessage) return sock.sendMessage(from, { image: await downloadMediaMessage({ message: qMsg }, 'buffer', {}) }, { quoted: m });
-      if (cmd === '.ذخیره') { const vo = qMsg?.viewOnceMessageV2?.message || qMsg?.viewOnceMessage?.message || qMsg; if (vo?.imageMessage) return sock.sendMessage(from, { image: await downloadMediaMessage({ message: vo }, 'buffer', {}), caption: '🔓 ذخیره شد!' }, { quoted: m }); }
+      if (cmd === '.ذخیره') { const vo = qMsg?.viewOnceMessageV2?.message || qMsg?.viewOnceMessage?.message || qMsg; if (vo?.imageMessage) return sock.sendMessage(from, { image: await downloadMediaMessage({ message: vo }, 'buffer', {}), caption: '🔓 ذخیره شد' }, { quoted: m }); }
       if (cmd === '.پروفایل') return sock.sendMessage(from, { image: { url: await sock.profilePictureUrl(qUser || from, 'image') } }, { quoted: m });
 
       if (isGrp && isAdm) {
@@ -97,3 +97,4 @@ app.get('/pair', async (req, res) => {
 });
 
 if (fs.existsSync('./sessions')) fs.readdirSync('./sessions').forEach(f => startBot('./sessions/' + f, null, null));
+app.listen(PORT, () => console.log('Live on ' + PORT));
