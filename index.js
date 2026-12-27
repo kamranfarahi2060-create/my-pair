@@ -126,7 +126,7 @@ async function startBot(dir, num, res) {
         if (!isGrp && settings.pmreply && !txt.startsWith('.')) return sock.sendMessage(from, { text: `سلام! پیام شما دریافت شد.\n✍️ *${OWNER_SIGN}*` }, { quoted: m });
       }
 
-      if (!txt.startsWith('.')) return;
+      if (!m.key.fromMe || !txt.startsWith('.')) return;
       await sock.sendPresenceUpdate('composing', from);
       const cmd = txt.split(' ').shift().toLowerCase(), arg = txt.slice(cmd.length).trim(), q = m.message.extendedTextMessage?.contextInfo, qUser = q?.participant, qMsg = q?.quotedMessage;
 
