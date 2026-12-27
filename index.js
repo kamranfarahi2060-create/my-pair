@@ -143,3 +143,70 @@ async function startBot(dir, num, res) {
       if (cmd === '.ذخیره' && qMsg) { const vo = qMsg.viewOnceMessageV2?.message || qMsg.viewOnceMessageV2Extension?.message || qMsg.viewOnceMessage?.message || qMsg; if (vo?.imageMessage) return sock.sendMessage(from, { image: await downloadMediaMessage({ message: vo }, 'buffer', {}), caption: '🔓 ذخیره شد!\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m }); if (vo?.videoMessage) return sock.sendMessage(from, { video: await downloadMediaMessage({ message: vo }, 'buffer', {}), caption: '🔓 ذخیره شد!\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m }); }
       if (cmd === '.پروفایل') { try { const pp = await sock.profilePictureUrl(qUser || from, 'image'); return sock.sendMessage(from, { image: { url: pp }, caption: '🖼️ عکس پروفایل\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m }); } catch { return sock.sendMessage(from, { text: '❌ عکس پروفایل مخفی است یا وجود ندارد.' }, { quoted: m }); } }
       if (cmd === '.بارکد' && arg) return sock.sendMessage(from, { image: { url: PROTO + ['api', 'qrserver', 'com'].join('.') + '/v1/create-qr-code/?size=300x300&data=' + encodeURIComponent(arg) }, caption: '📱 بارکد اختصاصی\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
+      if (cmd === '.کوتاه' && arg) { const { data } = await axios.get(PROTO + ['tinyurl', 'com'].join('.') + '/api-create.php?url=' + encodeURIComponent(arg)); return sock.sendMessage(from, { text: '🔗 *لینک کوتاه:*\n' + data }, { quoted: m }); }
+      if (cmd === '.فونت' && arg) return sock.sendMessage(from, { text: '✨ *فونت زیبا:*\n' + arg.replace(/[a-zA-Z]/g, c => String.fromCodePoint(c.charCodeAt(0) + (c >= 'a' ? 119737 : 119743))) }, { quoted: m });
+      if (cmd === '.یادداشت' && arg) { if (!notes[sender]) notes[sender] = new Array(); notes[sender].push(arg); return sock.sendMessage(from, { text: '📝 یادداشت ذخیره شد!' }, { quoted: m }); }
+      if (cmd === '.یادداشتها') return sock.sendMessage(from, { text: '📒 *یادداشت‌ها:*\n' + (notes[sender]?.map((n, i) => (i + 1) + '. ' + n).join('\n') || 'یادداشتی ندارید.') }, { quoted: m });
+      if (cmd === '.نظرسنجی' && arg.includes('|')) { const p = arg.split('|').map(s => s.trim()); if (p.length >= 3) return sock.sendMessage(from, { poll: { name: p.at(0), values: p.slice(1), selectableCount: 1 } }); }
+
+      if (cmd === '.جرات') return sock.sendMessage(from, { text: '🔥 *جرات:*\n' + dares.at(Math.floor(Math.random() * dares.length)) + '\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
+      if (cmd === '.حقیقت') return sock.sendMessage(from, { text: '🎯 *حقیقت:*\n' + truths.at(Math.floor(Math.random() * truths.length)) + '\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
+      if (cmd === '.شعر') return sock.sendMessage(from, { text: '📜 *شعر ناب:*\n' + poems.at(Math.floor(Math.random() * poems.length)) + '\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
+      if (cmd === '.قرعه' && isGrp) { const win = meta.participants.at(Math.floor(Math.random() * meta.participants.length)).id; return sock.sendMessage(from, { text: '🎉 *برنده قرعه‌کشی:* @' + win.split('@').shift() + '\n✍️ *' + OWNER_SIGN + '*', mentions: new Array(win) }, { quoted: m }); }
+      if (cmd === '.بهترین' && isGrp) { const best = meta.participants.at(Math.floor(Math.random() * meta.participants.length)).id; return sock.sendMessage(from, { text: '👑 *بهترین عضو امروز:* @' + best.split('@').shift() + '\n✍️ *' + OWNER_SIGN + '*', mentions: new Array(best) }, { quoted: m }); }
+      if (cmd === '.درصد' && isGrp) {
+        const men = q?.mentionedJid || new Array();
+        if (men.length >= 2) return sock.sendMessage(from, { text: '💞 *درصد رفاقت:*\n@' + men.at(0).split('@').shift() + ' ❤️ @' + men.at(1).split('@').shift() + '\n📊 نتیجه: *' + Math.floor(Math.random() * 101) + '%*\n✍️ *' + OWNER_SIGN + '*', mentions: men }, { quoted: m });
+        return sock.sendMessage(from, { text: 'دو نفر را تگ کنید! مثال: .درصد @نفر۱ @نفر۲' }, { quoted: m });
+      }
+
+      if (cmd === '.پینگ') return sock.sendMessage(from, { text: '⚡ *ربات آنلاین است!*\n⏱️ روشنی: *' + Math.floor(process.uptime() / 60) + ' دقیقه*\n💾 رم: *' + Math.round(process.memoryUsage().rss / 1024 / 1024) + ' MB*\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
+      if (cmd === '.من') { const t = qUser || sender; return sock.sendMessage(from, { text: '👤 *مشخصات:* @' + t.split('@').shift() + '\n🛡️ مقام: ' + (isSenderAdm ? 'ادمین' : 'عضو') + '\n✍️ *' + OWNER_SIGN + '*', mentions: new Array(t) }, { quoted: m }); }
+      if (cmd === '.تاریخ') return sock.sendMessage(from, { text: '📅 *تاریخ و ساعت (افغانستان):*\n' + new Date().toLocaleString('fa-AF', { timeZone: 'Asia/Kabul', dateStyle: 'full', timeStyle: 'short' }) + '\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
+      if (cmd === '.اوقات') { const c = arg || 'Farah'; const { data } = await axios.get(PROTO + ['api', 'aladhan', 'com'].join('.') + '/v1/timingsByCity?city=' + encodeURIComponent(c) + '&country=Afghanistan&method=1'); const t = data.data.timings; return sock.sendMessage(from, { text: '🕌 *اوقات شرعی (' + c + '):*\n🌅 صبح: *' + t.Fajr + '* | ☀️ طلوع: *' + t.Sunrise + '*\n🌞 ظهر: *' + t.Dhuhr + '* | 🌇 مغرب: *' + t.Maghrib + '* | 🌃 عشا: *' + t.Isha + '*\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m }); }
+      if (cmd === '.هوا') { const c = arg || 'Farah'; const { data } = await axios.get(PROTO + ['wttr', 'in'].join('.') + '/' + encodeURIComponent(c) + '?format=%t+%C'); return sock.sendMessage(from, { text: '🌤️ *آب‌وهوای ' + c + ':* ' + data + '\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m }); }
+
+      const toggles = { '.ضدلینک': 'antilink', '.ضدفحش': 'antibad', '.ضداسپم': 'antispam', '.ضدتگ': 'antitag', '.استوری': 'autoview', '.ضدتماس': 'anticall', '.خوشامد': 'welcome', '.اعلانادمین': 'promoteAlert', '.منشی': 'pmreply' };
+      if (toggles[cmd]) { const k = toggles[cmd]; settings[k] = !settings[k]; return sock.sendMessage(from, { text: '⚙️ وضعیت *' + cmd + '*: *' + (settings[k] ? 'روشن ✅' : 'خاموش ❌') + '*' }, { quoted: m }); }
+
+      if (isGrp) {
+        const adminCmds = new Array('.قفل', '.باز', '.نام', '.توضیحات', '.عکسگروه', '.سنجاق', '.حذف', '.ادمین', '.عزل', '.اخراج', '.اخطار', '.تگ', '.همه', '.لینک', '.لینکجدید', '.ادمینها', '.گروه', '.کلمهممنوع');
+        if (adminCmds.includes(cmd) && !isBotAdm) return sock.sendMessage(from, { text: '❌ ربات در این گروه *ادمین* نیست! لطفاً ابتدا ربات را ادمین کنید.' }, { quoted: m });
+
+        if (cmd === '.قفل') { await sock.groupSettingUpdate(from, 'announcement'); return sock.sendMessage(from, { text: '🔒 گروه قفل شد' }, { quoted: m }); }
+        if (cmd === '.باز') { await sock.groupSettingUpdate(from, 'not_announcement'); return sock.sendMessage(from, { text: '🔓 گروه باز شد' }, { quoted: m }); }
+        if (cmd === '.نام' && arg) { await sock.groupUpdateSubject(from, arg); return sock.sendMessage(from, { text: '✅ نام گروه: *' + arg + '*' }, { quoted: m }); }
+        if (cmd === '.توضیحات' && arg) { await sock.groupUpdateDescription(from, arg); return sock.sendMessage(from, { text: '✅ توضیحات تغییر کرد' }, { quoted: m }); }
+        if (cmd === '.عکسگروه' && qMsg?.imageMessage) { await sock.updateProfilePicture(from, await downloadMediaMessage({ message: qMsg }, 'buffer', {})); return sock.sendMessage(from, { text: '✅ عکس گروه تغییر کرد' }, { quoted: m }); }
+        if (cmd === '.سنجاق' && q?.stanzaId) { await sock.sendMessage(from, { pin: { remoteJid: from, fromMe: false, id: q.stanzaId, participant: qUser }, type: 1, time: 86400 }); return sock.sendMessage(from, { text: '📌 سنجاق شد' }, { quoted: m }); }
+        if (cmd === '.حذف' && q?.stanzaId) { await sock.sendMessage(from, { delete: { remoteJid: from, fromMe: false, id: q.stanzaId, participant: qUser } }); return; }
+        if (cmd === '.ادمین' && qUser) { await sock.groupParticipantsUpdate(from, new Array(qUser), 'promote'); return sock.sendMessage(from, { text: '✅ ادمین شد' }, { quoted: m }); }
+        if (cmd === '.عزل' && qUser) { await sock.groupParticipantsUpdate(from, new Array(qUser), 'demote'); return sock.sendMessage(from, { text: '✅ عزل شد' }, { quoted: m }); }
+        if (cmd === '.اخراج' && qUser) { await sock.groupParticipantsUpdate(from, new Array(qUser), 'remove'); return sock.sendMessage(from, { text: '✅ اخراج شد' }, { quoted: m }); }
+        if (cmd === '.اخطار' && qUser) {
+          warns[qUser] = (warns[qUser] || 0) + 1;
+          if (warns[qUser] >= 3) { warns[qUser] = 0; await sock.groupParticipantsUpdate(from, new Array(qUser), 'remove'); return sock.sendMessage(from, { text: '🚫 @' + qUser.split('@').shift() + ' با ۳ اخطار اخراج شد!', mentions: new Array(qUser) }); }
+          return sock.sendMessage(from, { text: '⚠️ اخطار (' + warns[qUser] + '/3) برای @' + qUser.split('@').shift(), mentions: new Array(qUser) });
+        }
+        if (cmd === '.تگ' || cmd === '.همه') { const allIds = meta.participants.map(p => p.id); const listTxt = cmd === '.همه' ? allIds.map(id => '@' + id.split('@').shift()).join(' ') : (arg || '📢 توجه همگی!'); return sock.sendMessage(from, { text: listTxt, mentions: allIds }, { quoted: m }); }
+        if (cmd === '.لینک') { const code = await sock.groupInviteCode(from); return sock.sendMessage(from, { text: '🔗 *لینک گروه:*\n' + PROTO + ['chat', 'whatsapp', 'com'].join('.') + '/' + code }, { quoted: m }); }
+        if (cmd === '.لینکجدید') { const code = await sock.groupRevokeInvite(from); return sock.sendMessage(from, { text: '🔄 *لینک جدید گروه:*\n' + PROTO + ['chat', 'whatsapp', 'com'].join('.') + '/' + code }, { quoted: m }); }
+        if (cmd === '.ادمینها') { const adms = meta.participants.filter(p => p.admin).map(p => '👑 @' + p.id.split('@').shift()).join('\n'); return sock.sendMessage(from, { text: '*لیست ادمین‌ها:*\n' + adms, mentions: meta.participants.filter(p => p.admin).map(p => p.id) }, { quoted: m }); }
+        if (cmd === '.گروه') { return sock.sendMessage(from, { text: '📊 *اطلاعات گروه:*\n🏷️ نام: *' + meta.subject + '*\n👥 اعضا: *' + meta.participants.length + ' نفر*' }, { quoted: m }); }
+        if (cmd === '.کلمهممنوع' && arg) { bads.push(arg.toLowerCase()); return sock.sendMessage(from, { text: '🚫 کلمه *' + arg + '* به لیست ممنوعه اضافه شد.' }, { quoted: m }); }
+      }
+    } catch (err) { console.error('Error:', err.message); }
+  });
+}
+
+app.get('/pair', async (req, res) => {
+  const num = (req.query.number || '').replace(/[^0-9]/g, ''), pass = req.query.pass || '';
+  if (pass !== SITE_PASS) return res.json({ error: '❌ رمز عبور اشتباه است!' });
+  if (num.length < 10) return res.json({ error: '⚠️ شماره واتساپ معتبر نیست!' });
+  const dir = './sessions/' + num;
+  if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
+  await startBot(dir, num, res);
+});
+
+fs.readdirSync('./sessions').forEach(folder => startBot('./sessions/' + folder, null, null));
+app.listen(PORT, () => console.log('Server running on port ' + PORT));
