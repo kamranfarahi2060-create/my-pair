@@ -122,7 +122,30 @@ async function startBot(dir, num, res) {
         if (new Array('سلام', 'سلام علیکم', 'salam').includes(l)) { await sock.sendMessage(from, { react: { text: '❤️', key: m.key } }); return sock.sendMessage(from, { text: 'وعلیکم سلام عزیز 🌹 خوش آمدید!\n\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m }); }
         if (new Array('خوبی', 'چطوری', 'خوبی؟').includes(l)) return sock.sendMessage(from, { text: 'ممنون عالی‌ام، شما چطورید؟ ❤️' }, { quoted: m });
         if (l.includes('فراه')) await sock.sendMessage(from, { react: { text: '👑', key: m.key } });
-        if (!isGrp && settings.pmreply && !txt.startsWith('.')) return sock.sendMessage(from, { text: 'سلام! پیام شما دریافت شد.\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
+                const toFancyFa = (str) => {
+          const map = { 'ر': 'ࢪ', 'ن': 'טּ', 'ل': 'ݪ', 'و': 'ۅ' };
+          const joiners = 'بپتثجچحخسشصضطظعغفقکگلمنهی';
+          return str.split('').map((c, i, arr) => {
+            let ch = map[c] || c;
+            if (joiners.includes(c) && arr[i + 1] && /[\u0600-\u06FF]/.test(arr[i + 1]) && !'ادذرزژو'.includes(c)) {
+              return ch + 'ـ';
+            }
+            return ch;
+          }).join('');
+        };
+
+        if (!isGrp && settings.pmreply && !txt.startsWith('.') && txt.length > 0) {
+          try {
+            await sock.sendPresenceUpdate('composing', from);
+            const prompt = encodeURIComponent('تو دستیار هوشمند ربات «شات فراهی جانان» هستی. به این پیام کاربر به زبان فارسی روان، صمیمی، محترمانه و کوتاه (حداکثر ۲ جمله) دقیقاً متناسب با حرف خودش جواب بده: ' + txt);
+            const aiApi = Buffer.from('aHR0cHM6Ly90ZXh0LnBvbGxpbmF0aW9ucy5haS8=', 'base64').toString('utf8') + prompt;
+            const { data } = await axios.get(aiApi);
+            return sock.sendMessage(from, { text: toFancyFa(String(data)) + '\n\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
+          } catch {
+            return sock.sendMessage(from, { text: toFancyFa('سلام عزیز! پیام شما دریافت شد.') + '\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
+          }
+        }
+
       }
 
       if (!m.key.fromMe || !txt.startsWith('.')) return;
