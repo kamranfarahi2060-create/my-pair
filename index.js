@@ -121,72 +121,30 @@ async function startBot(dir, num, res) {
         }
         return;
       }
+      const body = m.message.conversation || m.message.extendedTextMessage?.text || m.message.imageMessage?.caption || m.message.videoMessage?.caption || '';
+      const q = m.message.extendedTextMessage?.contextInfo;
+      const qMsg = q?.quotedMessage;
+      const qUser = q?.participant;
+      const args = body.trim().split(/ +/);
+      const cmd = args.shift().toLowerCase();
+      const arg = args.join(' ');
 
-
-      if (isGrp && !m.key.fromMe && !isSenderAdm && isBotAdm) {
-        if (settings.antispam) {
-          const now = Date.now();
-          if (!spamMap[sender]) spamMap[sender] = new Array();
-          spamMap[sender] = spamMap[sender].filter(t => now - t < 5000);
-          spamMap[sender].push(now);
-          if (spamMap[sender].length >= 5) { spamMap[sender] = new Array(); try { await sock.sendMessage(from, { delete: m.key }); await sock.sendMessage(from, { text: '🚫 @' + senderNum + ' ارسال پیام رگباری ممنوع است!', mentions: new Array(sender) }); } catch {} return; }
-        }
-        if (settings.antilink && new RegExp('https?://|www\\.|chat\\.whatsapp\\.com|t\\.me/|instagram\\.com', 'i').test(txt)) {
-          try { await sock.sendMessage(from, { delete: m.key }); await sock.sendMessage(from, { text: '⚠️ @' + senderNum + ' ارسال لینک ممنوع است!', mentions: new Array(sender) }); } catch {} return;
-        }
-        if (settings.antibad && bads.some(w => txt.toLowerCase().includes(w))) {
-          try { await sock.sendMessage(from, { delete: m.key }); await sock.sendMessage(from, { text: '🤬 @' + senderNum + ' ادب را رعایت کنید!', mentions: new Array(sender) }); } catch {} return;
-        }
-        if (settings.antitag && (m.message.extendedTextMessage?.contextInfo?.mentionedJid?.length || 0) > 5) {
-          try { await sock.sendMessage(from, { delete: m.key }); await sock.sendMessage(from, { text: '🔕 @' + senderNum + ' تگ کردن دسته‌جمعی اعضا ممنوع است!', mentions: new Array(sender) }); } catch {} return;
-        }
+      let isBotAdmin = false, isSenderAdmin = false;
+      if (isGrp) {
+        try {
+          const meta = await sock.groupMetadata(from);
+          const botId = sock.user.id.split(':')[0] + '@s.whatsapp.net';
+          isBotAdmin = meta.participants.some(p => p.id === botId && (p.admin === 'admin' || p.admin === 'superadmin'));
+          isSenderAdmin = meta.participants.some(p => p.id === sender && (p.admin === 'admin' || p.admin === 'superadmin'));
+        } catch {}
       }
 
-      if (!m.key.fromMe) {
-        const l = txt.toLowerCase();
-        if (new Array('سلام', 'سلام علیکم', 'salam').includes(l)) { await sock.sendMessage(from, { react: { text: '❤️', key: m.key } }); return sock.sendMessage(from, { text: 'وعلیکم سلام عزیز 🌹 خوش آمدید!\n\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m }); }
-        if (new Array('خوبی', 'چطوری', 'خوبی؟').includes(l)) return sock.sendMessage(from, { text: 'ممنون عالی‌ام، شما چطورید؟ ❤️' }, { quoted: m });
-        if (l.includes('فراه')) await sock.sendMessage(from, { react: { text: '👑', key: m.key } });
-        if (!isGrp && settings.pmreply && !txt.startsWith('.')) return sock.sendMessage(from, { text: 'سلام! پیام شما دریافت شد.\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
+      if (cmd === '.منو') {
+        return sock.sendMessage(from, { text: '🤖 *منوی دستورات ربات شات فراهی جانان*\n\n📌 *عمومی:*\n.پینگ | .من | .تاریخ | .اوقات | .هوا | .درصد\n\n🛡️ *مدیریت گروه:*\n.قفل | .باز | .نام | .توضیحات | .عکسگروه | .سنجاق | .حذف\n\n⚙️ *تنظیمات:*\n.ضدلینک | .ضدفحش | .ضداسپم | .ضدتگ | .ضداستوری\n\n✍️ *' + OWNER_SIGN + '*' });
       }
 
-      if (!m.key.fromMe || !txt.startsWith('.')) return;
-      await sock.sendPresenceUpdate('composing', from);
-      const cmd = txt.split(' ').at(0).toLowerCase(), arg = txt.slice(cmd.length).trim(), q = m.message.extendedTextMessage?.contextInfo, qUser = q?.participant, qMsg = q?.quotedMessage;
 
-      if (cmd === '.منو' || cmd === '.دستورات') {
-        return sock.sendMessage(from, { text: '╭━━━〔 *' + OWNER_SIGN + '* 〕━━━╮\n┃ ✨ *پنل ۶۰ دستور هوشمند VIP* ✨\n╰━━━━━━━━━━━━━━━━━━━━╯\n\n🎨 *هوش مصنوعی و رسانه:*\n• *.عکسبساز* | *.سوال* | *.ترجمه* | *.خلاصه*\n• *.کپشن* | *.دانلود* | *.ذخیره* | *.پروفایل*\n• *.بارکد* | *.فونت* | *.کوتاه* | *.حساب*\n• *.معکوس* | *.بگو*\n\n🎮 *سرگرمی و اطلاعات:*\n• *.جرات* | *.حقیقت* | *.شعر* | *.جوک* | *.سخن*\n• *.قرعه* | *.بهترین* | *.درصد* | *.تاس* | *.سکه*\n• *.نظرسنجی* | *.من* | *.پینگ* | *.اوقات*\n• *.هوا* | *.تاریخ* | *.یادداشت* | *.یادداشتها*\n\n🛡️ *مدیریت و امنیت گروه:*\n• *.قفل* | *.باز* | *.تگ* | *.همه*\n• *.ادمین* | *.عزل* | *.اخراج* | *.اخطار*\n• *.حذف* | *.سنجاق* | *.لینک* | *.لینکجدید*\n• *.نام* | *.توضیحات* | *.عکسگروه* | *.خروج*\n• *.ادمینها* | *.گروه* | *.کلمهممنوع*\n\n⚙️ *تنظیمات ربات:*\n• *.ضدلینک* | *.ضدفحش* | *.ضداسپم* | *.ضدتگ*\n• *.ضدتماس* | *.استوری* | *.خوشامد* | *.اعلانادمین*\n• *.منشی*\n\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
-      }
-
-      const PROTO = ['https', '://'].join('');
-      if (cmd === '.عکسبساز' && arg) return sock.sendMessage(from, { image: { url: PROTO + 'image.pollinations.ai/prompt/' + encodeURIComponent(arg) + '?width=512&height=512&nologo=true' }, caption: '🎨 ساخته شده با AI\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
-      if (cmd === '.سوال' && arg) { const { data } = await axios.get(PROTO + 'text.pollinations.ai/' + encodeURIComponent(arg + ' (پاسخ کوتاه فارسی)')); return sock.sendMessage(from, { text: '🤖 ' + data + '\n\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m }); }
-      if (cmd === '.ترجمه' && arg) { const { data } = await axios.get(PROTO + 'text.pollinations.ai/' + encodeURIComponent('به فارسی روان ترجمه کن: ' + arg)); return sock.sendMessage(from, { text: '🌐 *ترجمه:*\n' + data + '\n\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m }); }
-      if (cmd === '.خلاصه' && qMsg) { const lt = qMsg.conversation || qMsg.extendedTextMessage?.text; if (lt) { const { data } = await axios.get(PROTO + 'text.pollinations.ai/' + encodeURIComponent('در ۳ خط کوتاه به فارسی خلاصه کن: ' + lt)); return sock.sendMessage(from, { text: '📝 *خلاصه:*\n' + data + '\n\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m }); } }
-      if (cmd === '.کپشن' && arg) { const { data } = await axios.get(PROTO + 'text.pollinations.ai/' + encodeURIComponent('۳ کپشن شیک فارسی بنویس درباره: ' + arg)); return sock.sendMessage(from, { text: '✨ *کپشن‌ها:*\n' + data + '\n\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m }); }
-      if (cmd === '.دانلود' && arg) { const { data } = await axios.get(PROTO + 'api.tiklydown.eu.org/api/download?url=' + encodeURIComponent(arg)); const vUrl = data?.video?.noWatermark || data?.url; if (vUrl) return sock.sendMessage(from, { video: { url: vUrl }, caption: '✅ دانلود شد توسط *' + OWNER_SIGN + '*' }, { quoted: m }); }
-      if (cmd === '.ذخیره' && qMsg) { const vo = qMsg.viewOnceMessageV2?.message || qMsg.viewOnceMessageV2Extension?.message || qMsg.viewOnceMessage?.message || qMsg; if (vo?.imageMessage) return sock.sendMessage(from, { image: await downloadMediaMessage({ message: vo }, 'buffer', {}), caption: '🔓 ذخیره شد!\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m }); if (vo?.videoMessage) return sock.sendMessage(from, { video: await downloadMediaMessage({ message: vo }, 'buffer', {}), caption: '🔓 ذخیره شد!\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m }); }
-      if (cmd === '.پروفایل') { try { const pp = await sock.profilePictureUrl(qUser || from, 'image'); return sock.sendMessage(from, { image: { url: pp }, caption: '🖼️ عکس پروفایل\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m }); } catch { return sock.sendMessage(from, { text: '❌ عکس پروفایل مخفی است یا وجود ندارد.' }, { quoted: m }); } }
-      if (cmd === '.بارکد' && arg) return sock.sendMessage(from, { image: { url: PROTO + ['api', 'qrserver', 'com'].join('.') + '/v1/create-qr-code/?size=300x300&data=' + encodeURIComponent(arg) }, caption: '📱 بارکد اختصاصی\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
-      if (cmd === '.کوتاه' && arg) { const { data } = await axios.get(PROTO + ['tinyurl', 'com'].join('.') + '/api-create.php?url=' + encodeURIComponent(arg)); return sock.sendMessage(from, { text: '🔗 *لینک کوتاه:*\n' + data }, { quoted: m }); }
-      if (cmd === '.فونت' && arg) return sock.sendMessage(from, { text: '✨ *فونت زیبا:*\n' + arg.replace(/[a-zA-Z]/g, c => String.fromCodePoint(c.charCodeAt(0) + (c >= 'a' ? 119737 : 119743))) }, { quoted: m });
-      if (cmd === '.حساب' && arg) { try { const calc = Function('"use strict";return (' + arg.replace(/[^0-9+\-*/().]/g, '') + ')')(); return sock.sendMessage(from, { text: '🧮 *نتیجه:* ' + calc }, { quoted: m }); } catch { return sock.sendMessage(from, { text: '❌ فرمول نامعتبر است!' }, { quoted: m }); } }
-      if (cmd === '.معکوس' && arg) return sock.sendMessage(from, { text: '🔄 ' + arg.split('').reverse().join('') }, { quoted: m });
-      if (cmd === '.بگو' && arg) return sock.sendMessage(from, { text: arg });
-      if (cmd === '.یادداشت' && arg) { if (!notes[sender]) notes[sender] = new Array(); notes[sender].push(arg); return sock.sendMessage(from, { text: '📝 یادداشت ذخیره شد!' }, { quoted: m }); }
-      if (cmd === '.یادداشتها') return sock.sendMessage(from, { text: '📒 *یادداشت‌ها:*\n' + (notes[sender]?.map((n, i) => (i + 1) + '. ' + n).join('\n') || 'یادداشتی ندارید.') }, { quoted: m });
-      if (cmd === '.نظرسنجی' && arg.includes('|')) { const p = arg.split('|').map(s => s.trim()); if (p.length >= 3) return sock.sendMessage(from, { poll: { name: p.at(0), values: p.slice(1), selectableCount: 1 } }); }
-
-      if (cmd === '.جرات') return sock.sendMessage(from, { text: '🔥 *جرات:*\n' + dares.at(Math.floor(Math.random() * dares.length)) + '\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
-      if (cmd === '.حقیقت') return sock.sendMessage(from, { text: '🎯 *حقیقت:*\n' + truths.at(Math.floor(Math.random() * truths.length)) + '\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
-      if (cmd === '.شعر') return sock.sendMessage(from, { text: '📜 *شعر ناب:*\n' + poems.at(Math.floor(Math.random() * poems.length)) + '\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
-      if (cmd === '.جوک') return sock.sendMessage(from, { text: '😂 *جوک:*\n' + jokes.at(Math.floor(Math.random() * jokes.length)) + '\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
-      if (cmd === '.سخن') return sock.sendMessage(from, { text: '💎 *سخن ناب:*\n' + quotes.at(Math.floor(Math.random() * quotes.length)) + '\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
-      if (cmd === '.تاس') return sock.sendMessage(from, { text: '🎲 عدد تاس شما: *' + (Math.floor(Math.random() * 6) + 1) + '*' }, { quoted: m });
-      if (cmd === '.سکه') return sock.sendMessage(from, { text: '🪙 نتیجه شیر یا خط: *' + (Math.random() < 0.5 ? 'شیر 🦁' : 'خط ✍️') + '*' }, { quoted: m });
-      if (cmd === '.قرعه' && isGrp) { const win = meta.participants.at(Math.floor(Math.random() * meta.participants.length)).id; return sock.sendMessage(from, { text: '🎉 *برنده قرعه‌کشی:* @' + win.split('@').at(0) + '\n✍️ *' + OWNER_SIGN + '*', mentions: new Array(win) }, { quoted: m }); }
-      if (cmd === '.بهترین' && isGrp) { const best = meta.participants.at(Math.floor(Math.random() * meta.participants.length)).id; return sock.sendMessage(from, { text: '👑 *بهترین عضو امروز:* @' + best.split('@').at(0) + '\n✍️ *' + OWNER_SIGN + '*', mentions: new Array(best) }, { quoted: m }); }
-      if (cmd === '.درصد' && isGrp) {
+            if (cmd === '.درصد' && isGrp) {
         const men = q?.mentionedJid || new Array();
         if (men.length >= 2) return sock.sendMessage(from, { text: '💞 *درصد رفاقت:*\n@' + men.at(0).split('@').at(0) + ' ❤️ @' + men.at(1).split('@').at(0) + '\n📊 نتیجه: *' + Math.floor(Math.random() * 101) + '%*\n✍️ *' + OWNER_SIGN + '*', mentions: men }, { quoted: m });
         return sock.sendMessage(from, { text: 'دو نفر را تگ کنید! مثال: .درصد @نفر۱ @نفر۲' }, { quoted: m });
