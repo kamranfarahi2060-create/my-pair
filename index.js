@@ -236,5 +236,5 @@ fs.readdirSync('./sessions').forEach(folder => {
   if (fs.lstatSync(dir).isDirectory()) startBot(dir, null, null);
 });
 
-app.listen(PORT, () => console.log('Bot Server Running on Port ' + PORT));
+app.listen(PORT, () => console.log('Bot Server Running on Port ' + PORT));} 
 
