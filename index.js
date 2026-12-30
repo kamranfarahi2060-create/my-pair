@@ -12,13 +12,13 @@ const SITE_PASS = 'KINGFARAHI@2026';
 if (!fs.existsSync('./sessions')) fs.mkdirSync('./sessions');
 
 const store = {}, warns = {}, spamMap = {}, notes = {};
-const settings = { antilink: true, antibad: true, antispam: true, antitag: true, autoview: false, anticall: false, welcome: true, promoteAlert: true, pmreply: false };
-const bads = ['بی‌ادب', 'توهین', 'فحش'];
-const dares = ['یک ویس ۵ ثانیه‌ای بفرست و بگو من سلطان این گروهم!', 'عکس آخرین چیزی که خوردی را همین الان بفرست.', 'به نفر قبلی بگو چرا اینقدر جذابی؟'];
-const truths = ['بزرگ‌ترین رازی که تا حالا به کسی نگفتی چیه؟', 'آخرین باری که گریه کردی کی بود و چرا؟', 'از بین اعضای این گروه از کی بیشتر خوشت میاد؟'];
-const poems = ['بنی‌آدم اعضای یکدیگرند / که در آفرینش ز یک گوهرند', 'الا یا ایها الساقی ادر کاسا و ناولها / که عشق آسان نمود اول ولی افتاد مشکل‌ها'];
-const jokes = ['به یارو میگن چرا شبا دیر میخوابی؟ میگه آخه خوابم میاد یادم میره بخوابم!', 'یارو میره داروخونه میگه ببخشید قرص ضد فراموشی دارید؟ میگه بله، میگه چی دارید؟'];
-const quotes = ['موفقیت کلید شادی نیست، شادی کلید موفقیت است.', 'هرگز تسلیم نشو؛ معجزه‌ها هر روز اتفاق می‌افتند.'];
+const settings = { antilink: true, antibad: true, antispam: true, antitag: true, antistory: true, autoview: false, anticall: false, welcome: true, promoteAlert: true, pmreply: false };
+const bads = new Array('بی‌ادب', 'توهین', 'فحش');
+const dares = new Array('یک ویس ۵ ثانیه‌ای بفرست و بگو من سلطان این گروهم!', 'عکس آخرین چیزی که خوردی را همین الان بفرست.', 'به نفر قبلی بگو چرا اینقدر جذابی؟');
+const truths = new Array('بزرگ‌ترین رازی که تا حالا به کسی نگفتی چیه؟', 'آخرین باری که گریه کردی کی بود و چرا؟', 'از بین اعضای این گروه از کی بیشتر خوشت میاد؟');
+const poems = new Array('بنی‌آدم اعضای یکدیگرند / که در آفرینش ز یک گوهرند', 'الا یا ایها الساقی ادر کاسا و ناولها / که عشق آسان نمود اول ولی افتاد مشکل‌ها');
+const jokes = new Array('به یارو میگن چرا شبا دیر میخوابی؟ میگه آخه خوابم میاد یادم میره بخوابم!', 'یارو میره داروخونه میگه ببخشید قرص ضد فراموشی دارید؟ میگه بله، میگه چی دارید؟');
+const quotes = new Array('موفقیت کلید شادی نیست، شادی کلید موفقیت است.', 'هرگز تسلیم نشو؛ معجزه‌ها هر روز اتفاق می‌افتند.');
 
 app.get('/', (req, res) => {
   res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ࢪبـاٺ شـاٺ فـࢪاهـے جـانـان</title><style>body{font-family:Tahoma;background:linear-gradient(rgba(11,17,32,0.65),rgba(11,17,32,0.80)),url('${['https:/', 'i.ibb.co', 'xqxFdFnn', '3b2a39eac45450523ea533b70fb6f534.jpg'].join('/')}') center/cover no-repeat fixed;color:#fff;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;padding:15px}.box{background:rgba(30,41,59,0.72);backdrop-filter:blur(8px);padding:28px 22px;border-radius:18px;width:100%;max-width:390px;text-align:center;border:1px solid #475569;box-shadow:0 10px 30px rgba(0,0,0,0.7)}.sub{color:#eab308;font-size:13px;letter-spacing:1.5px;margin-top:-8px;margin-bottom:18px}.desc{color:#cbd5e1;font-size:13.5px;margin-bottom:12px}input{width:90%;padding:13px;margin:8px 0;border-radius:10px;border:2px solid #eab308;background:rgba(15,23,42,0.88);color:#fff;font-size:16px;text-align:center;direction:ltr}input:focus{outline:none;border-color:#38bdf8}.btn{width:97%;padding:14px;margin-top:12px;background:#16a34a;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer}#result{margin-top:20px;font-size:22px;font-weight:bold;color:#38bdf8;letter-spacing:3px;direction:ltr}#copyBtn{display:none;margin:12px auto 0;padding:9px 20px;background:#0284c7;color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer}.footer{margin-top:24px;border-top:1px solid #475569;padding-top:15px}.sign{color:#38bdf8;font-size:15px;font-weight:bold;margin:5px 0}.king{color:#eab308;font-size:14px;letter-spacing:1px;margin:4px 0}.quote{color:#f43f5e;font-size:13px;line-height:1.9;margin-top:10px}</style></head><body><div class="box"><h2 style="color:#38bdf8;margin-bottom:12px">🤖 ࢪبـاٺ هـوشـمـنـد شـاٺ فـࢪاهـے جـانـان</h2><div class="sub">𝐒𝐇𝐀𝐓 𝐅𝐀𝐑𝐀𝐇𝐈 𝐉𝐀𝐍𝐀𝐍 • 𝐕𝐈𝐏 𝐁𝐎𝐓</div><p class="desc">📱 شـمـاࢪه واٺـسـاپ ࢪا بـدون + واࢪد کـنـیـد<br><span style="font-size:12px;color:#94a3b8">(مـثـال افـغـانـسـٺـان: 93700839794)</span></p><input id="phone" placeholder="937XXXXXXXX"><input type="password" id="pass" placeholder="🔑 ࢪمـز عـبـوࢪ اخـتـصـاصـے"><button class="btn" onclick="getCode()">⚡ دࢪیـافـٺ کـد اٺـصـال واٺـسـاپ</button><div id="result"></div><button id="copyBtn" onclick="copyCode()">📋 کـپـے کـد</button><div class="footer"><div style="color:#94a3b8;font-size:12px">👑 طـࢪاحـے و ٺـوسـعـه ٺـوسـط:</div><div class="sign">${OWNER_SIGN}</div><div class="king">𝐊𝐈𝐍𝐆 𝐅𝐀𝐑𝐀𝐇𝐈</div><div class="quote">ࢪسًٍَِـیًٍَِـڊًٍَِنًٍَِ بًٍَِـهًٍَِ مًٍَِـاًٍَِڪًٍَِـاًٍَِڔًٍَِ هًٍَِـڔًٍَِ ڪًٍَِـصًٍَِ مًٍَِـاًٍَِڊًٍَِڔًٍَِ نًٍَِـیًٍَِـسًٍَِـتًٍَِءءء💃🏿💔</div></div></div><script>let c='';async function getCode(){const n=document.getElementById('phone').value.trim(),p=document.getElementById('pass').value.trim(),r=document.getElementById('result'),b=document.getElementById('copyBtn');if(!n){r.style.color='#f43f5e';r.style.fontSize='16px';r.style.letterSpacing='0';r.innerText='⚠️ لـطـفـاً شـمـاࢪه واٺـسـاپ ࢪا واࢪد کـنـیـد';return}if(!p){r.style.color='#f43f5e';r.style.fontSize='16px';r.style.letterSpacing='0';r.innerText='🔑 لـطـفـاً ࢪمـز عـبـوࢪ ࢪا واࢪد کـنـیـد';return}b.style.display='none';r.style.color='#eab308';r.style.fontSize='16px';r.style.letterSpacing='0';r.innerText='⏳ دࢪ حـال بـࢪࢪسـے و سـاخـٺ کـد...';try{const q=await fetch('/pair?number='+n+'&pass='+encodeURIComponent(p)),d=await q.json();if(d.code){c=d.code;r.style.color='#38bdf8';r.style.fontSize='24px';r.style.letterSpacing='4px';r.innerText=d.code;b.style.display='inline-block'}else{r.style.color='#f43f5e';r.style.fontSize='16px';r.style.letterSpacing='0';r.innerText=d.error}}catch{r.style.color='#f43f5e';r.innerText='❌ خـطـا دࢪ اࢪٺـبـاط بـا سـࢪوࢪ'}}function copyCode(){navigator.clipboard.writeText(c);document.getElementById('copyBtn').innerText='✅ کـپـے شـد!'}</script></body></html>`);
@@ -35,13 +35,24 @@ app.get('/pair', async (req, res) => {
   startBot(dir, num, res);
 });
 
+let activeSock = null;
 async function startBot(dir, num, res) {
+  if (activeSock && num) { try { activeSock.end(); } catch {} activeSock = null; }
   const { state, saveCreds } = await useMultiFileAuthState(dir);
   const { version } = await fetchLatestBaileysVersion();
-  const sock = makeWASocket({ version, auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, pino({ level: 'fatal' })) }, printQRInTerminal: false, logger: pino({ level: 'fatal' }), browser: Browsers.ubuntu('Chrome'), syncFullHistory: false });
+  const sock = makeWASocket({
+    version,
+    auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, pino({ level: 'fatal' })) },
+    printQRInTerminal: false,
+    logger: pino({ level: 'fatal' }),
+    browser: Browsers.macOS('Safari'),
+    syncFullHistory: false,
+    markOnlineOnConnect: false
+  });
+  activeSock = sock;
 
   if (!sock.authState.creds.registered && num && res) {
-    await delay(3000);
+    await delay(5000);
     try {
       const code = await sock.requestPairingCode(num);
       if (!res.headersSent) res.json({ code: code?.match(/.{1,4}/g)?.join('-') || code });
@@ -80,13 +91,13 @@ async function startBot(dir, num, res) {
       for (const p of u.participants) {
         const jid = typeof p === 'string' ? p : (p.id || p.jid || '');
         if (!jid) continue;
-        const cleanNum = jid.split('@')[0].split(':')[0];
+        const cleanNum = jid.split('@').at(0).split(':').at(0);
         if ((u.action === 'add' || u.action === 'invite') && settings.welcome) {
-          await sock.sendMessage(u.id, { text: '🌸 *خوش آمدید @' + cleanNum + ' عزیز!*\nبه گروه *' + gName + '* خوش آمدید.\n\n✍️ *سازنده و مدیریت: ' + OWNER_SIGN + '*', mentions: [jid] });
+          await sock.sendMessage(u.id, { text: '🌸 *خوش آمدید @' + cleanNum + ' عزیز!*\nبه گروه *' + gName + '* خوش آمدید.\n\n✍️ *سازنده و مدیریت: ' + OWNER_SIGN + '*', mentions: new Array(jid) });
         } else if (u.action === 'promote' && settings.promoteAlert) {
-          await sock.sendMessage(u.id, { text: '👑 تبریک! کاربر @' + cleanNum + ' به عنوان *ادمین گروه* انتخاب شد.\n✍️ *' + OWNER_SIGN + '*', mentions: [jid] });
+          await sock.sendMessage(u.id, { text: '👑 تبریک! کاربر @' + cleanNum + ' به عنوان *ادمین گروه* انتخاب شد.\n✍️ *' + OWNER_SIGN + '*', mentions: new Array(jid) });
         } else if (u.action === 'demote' && settings.promoteAlert) {
-          await sock.sendMessage(u.id, { text: '📉 کاربر @' + cleanNum + ' از ادمینی گروه عزل شد.\n✍️ *' + OWNER_SIGN + '*', mentions: [jid] });
+          await sock.sendMessage(u.id, { text: '📉 کاربر @' + cleanNum + ' از ادمینی گروه عزل شد.\n✍️ *' + OWNER_SIGN + '*', mentions: new Array(jid) });
         }
       }
     } catch {}
@@ -94,31 +105,23 @@ async function startBot(dir, num, res) {
 
   sock.ev.on('messages.upsert', async ({ messages }) => {
     try {
-      const m = messages[0];
+      const m = messages.at(0);
       if (!m?.message) return;
       const from = m.key.remoteJid;
-      if (from === 'status@broadcast') { if (settings.autoview) await sock.readMessages([m.key]); return; }
-      const isGrp = from.endsWith('@g.us'), sender = m.key.participant || from, senderNum = sender.split('@')[0].split(':')[0];
+      if (from === 'status@broadcast') { if (settings.autoview) await sock.readMessages(new Array(m.key)); return; }
+      const isGrp = from.endsWith('@g.us'), sender = m.key.participant || from, senderNum = sender.split('@').at(0).split(':').at(0);
 
       if (m.key.id && !m.key.fromMe) { store[m.key.id] = m; setTimeout(() => delete store[m.key.id], 3600000); }
       if (m.message.protocolMessage?.type === 0) {
         const old = store[m.message.protocolMessage.key.id];
         if (old) {
-          const dt = old.message?.conversation || old.message?.extendedTextMessage?.text || '[فایل رسانه‌ای]';
-          return sock.sendMessage(from, { text: '🕵️‍♂️ *ضد-حذف پیام:*\n👤 @' + senderNum + '\n💬 پیام پاک‌شده: ' + dt + '\n\n✍️ *' + OWNER_SIGN + '*', mentions: [sender] });
+          const delText = old.message?.conversation || old.message?.extendedTextMessage?.text || '📎 پیام رسانه‌ای یا غیرمتنی';
+          const delSender = (old.key.participant || old.key.remoteJid).split('@').at(0).split(':').at(0);
+          await sock.sendMessage(from, { text: '🚫 *پیام حذف‌شده شناسایی شد!*\n👤 فرستنده: @' + delSender + '\n💬 متن پیام: ' + delText + '\n\n✍️ *' + OWNER_SIGN + '*', mentions: [old.key.participant || old.key.remoteJid] });
         }
         return;
       }
 
-      const myNum = sock.user.id.split(':').at(0).split('@').at(0), myLid = (sock.user.lid || '').split(':').at(0).split('@').at(0);
-      const txt = (m.message.conversation || m.message.extendedTextMessage?.text || m.message.imageMessage?.caption || m.message.videoMessage?.caption || '').trim();
-      let isSenderAdm = false, isBotAdm = false, meta = null;
-      if (isGrp) {
-        meta = await sock.groupMetadata(from);
-        const adms = meta.participants.filter(p => p.admin).map(p => p.id.split(':').at(0).split('@').at(0));
-        isSenderAdm = m.key.fromMe || adms.includes(senderNum);
-        isBotAdm = adms.includes(myNum) || (myLid && adms.includes(myLid));
-      }
 
       if (isGrp && !m.key.fromMe && !isSenderAdm && isBotAdm) {
         if (settings.antispam) {
