@@ -152,6 +152,8 @@ async function startBot(dir, num, res) {
       if (!isGrp && !m.key.fromMe && settings.pmreply && !body.startsWith('.')) {
         return sock.sendMessage(from, { text: '🤖 سلام! این شماره متصل به *ربات شات فراهی جانان* است.\nبرای مشاهده دستورات بنویسید: *.منو*\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
       }
+            if (!isGrp || !isBotAdmin) return;
+
 
       if (cmd === '.منو') {
         return sock.sendMessage(from, { text: '🤖 *منوی دستورات ربات شات فراهی جانان*\n\n📌 *عمومی:*\n.پینگ | .من | .تاریخ | .اوقات | .هوا | .درصد\n\n🛡️ *مدیریت گروه:*\n.قفل | .باز | .نام | .توضیحات | .عکسگروه | .سنجاق | .حذف | .ادمین | .عزل | .اخراج | .اخطار | .تگ | .لینک | .لینکجدید | .ادمینها | .گروه | .کلمهممنوع | .خروج\n\n⚙️ *تنظیمات:*\n.ضدلینک | .ضدفحش | .ضداسپم | .ضدتگ | .استوری | .ضدتماس | .خوشامد | .اعلانادمین | .منشی\n\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
@@ -202,6 +204,116 @@ async function startBot(dir, num, res) {
         if (cmd === '.گروه') return sock.sendMessage(from, { text: '📊 *اطلاعات گروه:*\n🏷️ نام: *' + meta.subject + '*\n👥 اعضا: *' + meta.participants.length + ' نفر*\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
         if (cmd === '.کلمهممنوع' && arg) { bads.push(arg.toLowerCase()); return sock.sendMessage(from, { text: '🚫 کلمه *' + arg + '* به لیست ممنوعه اضافه شد' }, { quoted: m }); }
         if (cmd === '.خروج') { await sock.sendMessage(from, { text: '👋 خداحافظ همگی!\n✍️ *' + OWNER_SIGN + '*' }); return sock.groupLeave(from); }
+              if (cmd === '.شماره') {
+        const t = qUser || q?.mentionedJid?.at(0) || sender;
+        return sock.sendMessage(from, { text: '📱 شماره: `' + t.split('@').at(0) + '`' }, { quoted: m });
+      }
+      if (cmd === '.لینکواتساپ') {
+        const t = (qUser || q?.mentionedJid?.at(0) || sender).split('@').at(0);
+        return sock.sendMessage(from, { text: '🔗 لینک مستقیم چت:\nhttps://wa.me' + t }, { quoted: m });
+      }
+      if (cmd === '.تگادمین') {
+        const adms = meta.participants.filter(p => p.admin).map(p => p.id);
+        return sock.sendMessage(from, { text: '🚨 *فراخوان فوری ادمین‌ها:*\n' + (arg || 'لطفاً بررسی کنید!') + '\n' + adms.map(id => '@' + id.split('@').at(0)).join(' '), mentions: adms });
+      }
+      if (cmd === '.مخفی' && arg) {
+        const allIds = meta.participants.map(p => p.id);
+        return sock.sendMessage(from, { text: arg, mentions: allIds });
+      }
+      if (cmd === '.تگاعضا') {
+        const members = meta.participants.filter(p => !p.admin).map(p => p.id);
+        return sock.sendMessage(from, { text: '📢 *اعلان به اعضای عادی:*\n' + members.map(id => '@' + id.split('@').at(0)).join(' '), mentions: members });
+      }
+      if (cmd === '.قوانین') {
+        return sock.sendMessage(from, { text: '📜 *قوانین گروه ' + meta.subject + ':*\n' + (meta.desc || 'قانونی ثبت نشده است.') }, { quoted: m });
+      }
+      if (cmd === '.آمار') {
+        const admsCount = meta.participants.filter(p => p.admin).length;
+        const memCount = meta.participants.length - admsCount;
+        return sock.sendMessage(from, { text: '📊 *آمار دقیق گروه:*\n👥 کل اعضا: *' + meta.participants.length + '*\n👮‍♂️ ادمین‌ها: *' + admsCount + '*\n👤 اعضای عادی: *' + memCount + '*' }, { quoted: m });
+      }
+      if (cmd === '.مالک') {
+        const owner = meta.owner || meta.participants.find(p => p.admin === 'superadmin')?.id;
+        return sock.sendMessage(from, { text: owner ? '👑 *مالک اصلی گروه:* @' + owner.split('@').at(0) : '❌ مالک شناسایی نشد.', mentions: owner ? [owner] : [] }, { quoted: m });
+      }
+      if (cmd === '.اخطارها') {
+        const t = qUser || q?.mentionedJid?.at(0) || sender;
+        return sock.sendMessage(from, { text: '⚠️ اخطارهای @' + t.split('@').at(0) + ': *' + (warns[t] || 0) + '/3*', mentions: [t] }, { quoted: m });
+      }
+      if (cmd === '.حذفاخطار') {
+        const t = qUser || q?.mentionedJid?.at(0);
+        if (t) { warns[t] = 0; return sock.sendMessage(from, { text: '✅ اخطارهای @' + t.split('@').at(0) + ' پاک شد.', mentions: [t] }, { quoted: m }); }
+      }
+      if (cmd === '.پاکسازی') {
+        Object.keys(warns).forEach(k => delete warns[k]);
+        return sock.sendMessage(from, { text: '🧹 تمام اخطارهای گروه صفر شد.' }, { quoted: m });
+      }
+      if (cmd === '.لیستسیاه') {
+        return sock.sendMessage(from, { text: '🚫 *کلمات ممنوعه:*\n' + bads.join(' | ') }, { quoted: m });
+      }
+      if (cmd === '.حذفکلمه' && arg) {
+        const idx = bads.indexOf(arg.toLowerCase());
+        if (idx > -1) { bads.splice(idx, 1); return sock.sendMessage(from, { text: '✅ کلمه *' + arg + '* حذف شد.' }, { quoted: m }); }
+        return sock.sendMessage(from, { text: '❌ در لیست نبود.' }, { quoted: m });
+      }
+      if (cmd === '.وضعیت') {
+        return sock.sendMessage(from, { text: '⚙️ *وضعیت قفل‌ها:*\n🔗 ضدلینک: ' + (settings.antilink ? '✅' : '❌') + '\n🤬 ضدفحش: ' + (settings.antibad ? '✅' : '❌') + '\n⚡ ضداسپم: ' + (settings.antispam ? '✅' : '❌') + '\n🏷️ ضدتگ: ' + (settings.antitag ? '✅' : '❌') + '\n👋 خوشامد: ' + (settings.welcome ? '✅' : '❌') }, { quoted: m });
+      }
+      if (cmd === '.ذخیره' && arg) {
+        const [k, ...v] = arg.split(' ');
+        if (!v.length) return sock.sendMessage(from, { text: 'مثال: .ذخیره قوانین ارسال تبلیغ ممنوع' }, { quoted: m });
+        notes[k] = v.join(' ');
+        return sock.sendMessage(from, { text: '💾 یادداشت *' + k + '* ذخیره شد.' }, { quoted: m });
+      }
+      if (cmd === '.یادداشت' && arg) {
+        return sock.sendMessage(from, { text: notes[arg] ? '📝 *' + arg + ':*\n' + notes[arg] : '❌ پیدا نشد.' }, { quoted: m });
+      }
+      if (cmd === '.یادداشتها') {
+        const keys = Object.keys(notes);
+        return sock.sendMessage(from, { text: keys.length ? '📚 *یادداشت‌ها:*\n' + keys.join(' | ') : '📭 خالی است.' }, { quoted: m });
+      }
+      if (cmd === '.حذفیادداشت' && arg) {
+        delete notes[arg];
+        return sock.sendMessage(from, { text: '🗑️ یادداشت *' + arg + '* حذف شد.' }, { quoted: m });
+      }
+      if (cmd === '.افزودن' && arg) {
+        const num = arg.replace(/[^0-9]/g, '') + '@s.whatsapp.net';
+        await sock.groupParticipantsUpdate(from, [num], 'add');
+        return sock.sendMessage(from, { text: '➕ درخواست افزودن عضو ارسال شد.' }, { quoted: m });
+      }
+      if (cmd === '.حذفعکس') {
+        await sock.removeProfilePicture(from);
+        return sock.sendMessage(from, { text: '🗑️ عکس پروفایل گروه حذف شد.' }, { quoted: m });
+      }
+      if (cmd === '.محدود') {
+        await sock.groupMemberAddMode(from, 'admin_add');
+        return sock.sendMessage(from, { text: '🔒 افزودن عضو جدید به گروه فقط برای *ادمین‌ها* مجاز شد.' }, { quoted: m });
+      }
+      if (cmd === '.آزاد') {
+        await sock.groupMemberAddMode(from, 'all_member_add');
+        return sock.sendMessage(from, { text: '🔓 افزودن عضو جدید برای *همه اعضا* آزاد شد.' }, { quoted: m });
+      }
+      if (cmd === '.قفلویرایش') {
+        await sock.groupSettingUpdate(from, 'locked');
+        return sock.sendMessage(from, { text: '🔐 تغییر نام و عکس گروه فقط برای ادمین‌ها قفل شد.' }, { quoted: m });
+      }
+      if (cmd === '.بازویرایش') {
+        await sock.groupSettingUpdate(from, 'unlocked');
+        return sock.sendMessage(from, { text: '🔓 تغییر مشخصات گروه برای همه باز شد.' }, { quoted: m });
+      }
+      if (cmd === '.ساعت') {
+        return sock.sendMessage(from, { text: '🕰️ ساعت دقیق افغانستان: *' + new Date().toLocaleTimeString('fa-AF', { timeZone: 'Asia/Kabul' }) + '*' }, { quoted: m });
+      }
+      if (cmd === '.حساب' && arg) {
+        try {
+          const cleanMath = arg.replace(/[^0-9+\-*/().]/g, '');
+          return sock.sendMessage(from, { text: '🧮 نتیجه: *' + eval(cleanMath) + '*' }, { quoted: m });
+        } catch { return sock.sendMessage(from, { text: '❌ فرمول نامعتبر' }, { quoted: m }); }
+      }
+      if (cmd === '.منو۲') {
+        return sock.sendMessage(from, { text: '🛡️ *منوی دستورات پیشرفته (بخش ۲):*\n.شماره | .لینکواتساپ | .تگادمین | .مخفی | .تگاعضا | .قوانین | .آمار | .مالک | .اخطارها | .حذفاخطار | .پاکسازی | .لیستسیاه | .حذفکلمه | .وضعیت | .ذخیره | .یادداشت | .یادداشتها | .حذفیادداشت | .افزودن | .حذفعکس | .محدود | .آزاد | .قفلویرایش | .بازویرایش | .ساعت | .حساب | .منو۲\n\n✍️ *' + OWNER_SIGN + '*' }, { quoted: m });
+      }
+
       }
     } catch {}
   });
