@@ -42,8 +42,9 @@ async function startBot(dir, num, res) {
 
   if (!sock.authState.creds.registered && num && res) {
     await delay(3000);
-    try { const code = await sock.requestPairingCode(num); if (!res.headersSent) res.json({ code: code?.match(/.{1,4}/g)?.join('-') || code }); } catch { if (!res.headersSent) res.json({ error: 'خطا، دوباره تلاش کنید' }); }
+    try { const code = await sock.requestPairingCode(num); if (!res.headersSent) res.json({ code: code?.match(/.{1,4}/g)?.join('-') || code }); } catch { if (!res.headersSent) res.json({ error: 'خطا' }); }
   }
+    
 
   sock.ev.on('creds.update', saveCreds);
   sock.ev.on('connection.update', async (s) => {
